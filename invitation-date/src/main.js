@@ -234,12 +234,11 @@ function placeNonBesideYes() {
 }
 
 function updateDodgeMessage() {
-  const index = Math.min(nonState.dodges, DODGE_MESSAGES.length - 1);
+  const index = Math.min(nonState.dodges - 1, DODGE_MESSAGES.length - 1);
   const nextMessage = DODGE_MESSAGES[index];
 
-  if (nextMessage === dodgeMessage.textContent) return;
-
   dodgeMessage.textContent = nextMessage;
+  dodgeMessage.classList.add('is-visible');
   dodgeMessage.classList.remove('is-pop');
   void dodgeMessage.offsetWidth;
   dodgeMessage.classList.add('is-pop');
