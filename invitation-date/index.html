@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#eee1d1" />
+    <meta name="description" content="Une invitation un peu spéciale, à ouvrir sans attendre." />
+    <title>Une invitation pour toi</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%237c2035'/%3E%3Cpath d='M32 47S15 36.5 15 25.8C15 19.9 19.4 16 24.2 16c3.1 0 6.1 1.6 7.8 4.2C33.7 17.6 36.7 16 39.8 16 44.6 16 49 19.9 49 25.8 49 36.5 32 47 32 47Z' fill='%23f7e9d8'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <main class="app">
+      <!-- Étape 1 : l'enveloppe -->
+      <section class="screen envelope-screen is-active" id="screen-envelope" aria-label="L'invitation">
+        <div class="envelope-stage">
+          <button class="envelope" id="envelopeButton" type="button" aria-label="Ouvrir la lettre">
+            <span class="env-back" aria-hidden="true"></span>
+            <span class="env-letter" aria-hidden="true">
+              <span class="letter-monogram">M</span>
+              <span class="letter-line"></span>
+            </span>
+            <span class="env-pocket" aria-hidden="true"></span>
+            <span class="env-flap" aria-hidden="true"></span>
+            <span class="env-seal" aria-hidden="true">
+              <svg viewBox="0 0 24 24" role="presentation" focusable="false">
+                <path
+                  d="M12 20.6s-6.8-4.12-9.07-8.56C.88 8.3 2.67 4.7 6.18 4.24c2.09-.27 4.08.65 5.47 2.34l.35.42.35-.42c1.39-1.69 3.38-2.61 5.47-2.34 3.51.46 5.3 4.06 3.25 7.8C18.8 16.48 12 20.6 12 20.6Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </span>
+          </button>
+
+          <div class="hint" id="envelopeHint" aria-hidden="true">
+            <span class="hint-arrow">↑</span>
+            <span>TOUCHE LA LETTRE</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Étape 2 : la question -->
+      <section class="screen question-screen" id="screen-question" aria-label="La question" inert>
+        <article class="card question-card">
+          <p class="eyebrow">POUR TOI, MAÉVA</p>
+          <h1 class="title question-title">
+            <span>Ça te dit un date avec</span>
+            <span class="title-accent">moi&nbsp;?</span>
+          </h1>
+          <p class="subtitle">(dire non ne sert à rien, mais tu peux essayer)</p>
+
+          <div class="choice-zone" id="choiceZone">
+            <button class="btn btn-yes" id="yesButton" type="button">Oui</button>
+            <button class="btn btn-no" id="noButton" type="button">Non</button>
+          </div>
+
+          <p class="dodge-message" id="dodgeMessage" aria-live="polite">Tu es sûr...</p>
+        </article>
+      </section>
+
+      <!-- Étape 3 : le plan -->
+      <section class="screen plan-screen" id="screen-plan" aria-label="Choisir une heure" inert>
+        <article class="card plan-card">
+          <p class="eyebrow">PARFAIT</p>
+          <h1 class="title plan-title">Voilà le plan</h1>
+          <p class="plan-lead">Un dîner sous les lumières de Ngaoundéré</p>
+          <p class="plan-detail">Un restaurant sur Ngaoundéré, soit sur Dang selon tes préférences</p>
+
+          <p class="plan-meta">
+            Jeudi 17 décembre — je serai sûrement un peu nerveux, sois indulgente 🙈
+          </p>
+
+          <div class="times" role="group" aria-label="Choisis une heure">
+            <button class="time-btn" type="button" data-time="12:00" aria-pressed="false">12:00</button>
+            <button class="time-btn" type="button" data-time="14:00" aria-pressed="false">14:00</button>
+            <button class="time-btn" type="button" data-time="16:00" aria-pressed="false">16:00</button>
+          </div>
+
+          <label class="note-label" for="noteInput">UN MOT POUR MOI (FACULTATIF)</label>
+          <input
+            class="note-input"
+            id="noteInput"
+            name="note"
+            type="text"
+            maxlength="90"
+            placeholder="..."
+            autocomplete="off"
+          />
+
+          <button class="btn btn-confirm" id="confirmButton" type="button" disabled>CONFIRMER</button>
+        </article>
+      </section>
+
+      <!-- Étape 4 : confirmation -->
+      <section class="screen done-screen" id="screen-done" aria-label="Invitation confirmée" inert>
+        <div class="done-wrap">
+          <article class="card done-card">
+            <div class="done-seal" aria-hidden="true">
+              <svg viewBox="0 0 24 24" role="presentation" focusable="false">
+                <path
+                  d="M12 20.6s-6.8-4.12-9.07-8.56C.88 8.3 2.67 4.7 6.18 4.24c2.09-.27 4.08.65 5.47 2.34l.35.42.35-.42c1.39-1.69 3.38-2.61 5.47-2.34 3.51.46 5.3 4.06 3.25 7.8C18.8 16.48 12 20.6 12 20.6Z"
+                  fill="currentColor"
+                />
+              </svg>
+            </div>
+            <p class="eyebrow">C'EST NOTÉ</p>
+            <h1 class="title done-title" id="doneSummary">Jeudi 17 décembre à 12:00</h1>
+            <p class="done-lead">
+              Un dîner sous les lumières de Ngaoundéré &middot; Un restaurant sur Ngaoundéré, soit sur Dang selon tes
+              préférences
+            </p>
+            <p class="done-quote">
+              « Ça fait un moment que j'ose pas te le demander. Je suis pas très doué pour ces choses-là... alors je
+              me lance avant de changer d'avis : tu veux bien dîner avec moi ? »
+            </p>
+            <p class="done-kicker">J'ai déjà hâte.</p>
+          </article>
+
+          <button class="calendar-btn" id="calendarButton" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <rect x="3.5" y="5.5" width="17" height="15" rx="2" />
+              <path d="M3.5 10h17M8 3.5v4M16 3.5v4" stroke-linecap="round" />
+            </svg>
+            <span>Ajouter à mon calendrier</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
