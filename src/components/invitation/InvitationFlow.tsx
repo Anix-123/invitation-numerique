@@ -1,1 +1,554 @@
-"\"use client\";\n\nimport { useCallback, useRef, useState } from \"react\";\nimport type { PointerEventHandler, ReactNode, Ref } from \"react\";\nimport { AnimatePresence, motion, useReducedMotion } from \"framer-motion\";\n\ntype Step = \"envelope\" | \"question\" | \"plan\" | \"done\";\n\nconst invitation = {\n  recipient: \"Chlo\u00e9\",\n  title: \"\u00c7a te dit un date avec moi ?\",\n  hint: \"(dire non ne sert \u00e0 rien, mais tu peux essayer)\",\n  planTitle: \"Voil\u00e0 le plan\",\n  planSubtitle: \"Un d\u00eener sous les lumi\u00e8res de Paris\",\n  planDetail: \"Un restaurant sur les quais, face \u00e0 la tour Eiffel illumin\u00e9e\",\n  dateLine:\n    \"Mercredi 9 d\u00e9cembre \u2014 je serai s\u00fbrement un peu nerveux, sois indulgente \ud83d\ude48\",\n  slots: [\"19:30\", \"20:00\", \"20:30\"],\n  noteLabel: \"Un mot pour moi (facultatif)\",\n  confirm: \"Confirmer\",\n  doneLabel: \"C'est not\u00e9\",\n  datePrefix: \"Mercredi 9 d\u00e9cembre \u00e0\",\n  doneLine:\n    \"Un d\u00eener sous les lumi\u00e8res de Paris \u00b7 Un restaurant sur les quais, face \u00e0 la tour Eiffel illumin\u00e9e\",\n  quote:\n    \"\u00ab \u00c7a fait un moment que j'ose pas te le demander. Je suis pas tr\u00e8s dou\u00e9 pour ces choses-l\u00e0... alors je me lance avant de changer d'avis : tu veux bien d\u00eener avec moi ? \u00bb\",\n  closing: \"J'ai d\u00e9j\u00e0 h\u00e2te.\",\n  calendar: \"Ajouter \u00e0 mon calendrier\",\n  footer: \"Cr\u00e9er la mienne sur Dis Oui\",\n};\n\nconst labelCls =\n  \"text-[10px] sm:text-[11px] uppercase tracking-[0.34em] text-text-muted\";\n\nconst ENVELOPE_TITLE = \"Touche la lettre\";\n\nexport default function InvitationFlow() {\n  const reduce = useReducedMotion() ?? false;\n  const [step, setStep] = useState<Step>(\"envelope\");\n  const [opening, setOpening] = useState(false);\n  const [slot, setSlot] = useState<string | null>(null);\n  const [note, setNote] = useState(\"\");\n\n  // --- Bouton \"Non\" qui fuit le pointeur ---\n  const frameRef = useRef<HTMLDivElement>(null);\n  const nonAnchorRef = useRef<HTMLSpanElement>(null);\n  const offsetRef = useRef({ x: 0, y: 0 });\n  const [nonOffset, setNonOffset] = useState({ x: 0, y: 0 });\n  const FLEE_RADIUS = 110;\n\n  const applyOffset = (o: { x: number; y: number }) => {\n    offsetRef.current = o;\n    setNonOffset(o);\n  };\n\n  const dodge = useCallback((px: number, py: number, force = false) => {\n    const anchor = nonAnchorRef.current;\n    const frame = frameRef.current;\n    if (!anchor || !frame) return;\n\n    // L'ancre ne bouge jamais : elle donne le centre de base du bouton.\n    const a = anchor.getBoundingClientRect();\n    const f = frame.getBoundingClientRect();\n    const off = offsetRef.current;\n\n    const baseCx = a.left + a.width / 2;\n    const baseCy = a.top + a.height / 2;\n    const cx = baseCx + off.x;\n    const cy = baseCy + off.y;\n    const dx = cx - px;\n    const dy = cy - py;\n    const dist = Math.hypot(dx, dy);\n    if (!force && dist > FLEE_RADIUS) return;\n\n    let ux = dist >= 4 ? dx / dist : 0;\n    let uy = dist >= 4 ? dy / dist : 0;\n    if (dist < 4) {\n      const angle = Math.random() * Math.PI * 2;\n      ux = Math.cos(angle);\n      uy = Math.sin(angle);\n    }\n\n    const margin = 14;\n    const minX = f.left + margin + a.width / 2 - baseCx;\n    const maxX = f.right - margin - a.width / 2 - baseCx;\n    const minY = f.top + margin + a.height / 2 - baseCy;\n    const maxY = f.bottom - margin - a.height / 2 - baseCy;\n\n    const reach = FLEE_RADIUS + 45;\n    const nx = px + ux * reach - baseCx;\n    const ny = py + uy * reach - baseCy;\n\n    applyOffset({\n      x: Math.max(minX, Math.min(maxX, nx)),\n      y: Math.max(minY, Math.min(maxY, ny)),\n    });\n  }, []);\n\n  const handleFrameMove: PointerEventHandler<HTMLDivElement> = (e) => {\n    if (e.pointerType === \"touch\") return;\n    dodge(e.clientX, e.clientY);\n  };\n\n  const openLetter = () => {\n    if (opening) return;\n    setOpening(true);\n    window.setTimeout(() => setStep(\"question\"), reduce ? 50 : 1000);\n  };\n\n  const accept = () => {\n    applyOffset({ x: 0, y: 0 });\n    setStep(\"plan\");\n  };\n\n  const chosenTime = slot ?? \"20:00\";\n\n  return (\n    <main className=\"relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-10 sm:py-16\">\n      <div className=\"relative w-full max-w-[580px]\">\n        <AnimatePresence mode=\"wait\">\n          {step === \"envelope\" && (\n            <motion.div\n              key=\"envelope\"\n              initial={{ opacity: 0, y: 18 }}\n              animate={{ opacity: 1, y: 0 }}\n              exit={{ opacity: 0, scale: 0.97, transition: { duration: reduce ? 0 : 0.3 } }}\n              transition={{ duration: reduce ? 0 : 0.5, ease: \"easeOut\" }}\n            >\n              <Envelope open={opening} reduce={reduce} onOpen={openLetter} />\n            </motion.div>\n          )}\n\n          {step === \"question\" && (\n            <motion.div\n              key=\"question\"\n              initial={{ opacity: 0, y: 18, scale: 0.985 }}\n              animate={{ opacity: 1, y: 0, scale: 1 }}\n              exit={{ opacity: 0, y: -12, scale: 0.985 }}\n              transition={{ duration: reduce ? 0 : 0.5, ease: \"easeOut\" }}\n            >\n              <Frame frameRef={frameRef} onPointerMove={handleFrameMove}>\n                <div className=\"flex flex-col items-center text-center\">\n                  <p className={labelCls}>Pour toi, {invitation.recipient}</p>\n                  <h1 className=\"mt-6 max-w-[440px] font-display text-[2rem] italic leading-[1.2] text-accent sm:text-[2.75rem]\">\n                    {invitation.title}\n                  </h1>\n                  <p className=\"mt-5 font-serif text-sm italic text-text-muted sm:text-base\">\n                    {invitation.hint}\n                  </p>\n                  <div className=\"mt-10 flex items-center justify-center gap-4 sm:gap-5\">\n                    <motion.button\n                      type=\"button\"\n                      whileTap={{ scale: 0.97 }}\n                      transition={{ duration: reduce ? 0 : 0.2 }}\n                      onClick={accept}\n                      className=\"w-[130px] bg-accent py-3.5 font-serif text-base tracking-wide text-card shadow-[0_6px_16px_rgba(100,29,43,0.25)] transition-colors hover:bg-accent-hover sm:w-[150px]\"\n                    >\n                      Oui\n                    </motion.button>\n                    <span\n                      ref={nonAnchorRef}\n                      className=\"inline-block w-[130px] sm:w-[150px]\"\n                    >\n                      <motion.button\n                        type=\"button\"\n                        aria-label=\"Non\"\n                        animate={{ x: nonOffset.x, y: nonOffset.y }}\n                        transition={{ duration: reduce ? 0 : 0.2, ease: \"easeOut\" }}\n                        onPointerDown={(e) => {\n                          e.preventDefault();\n                          dodge(e.clientX, e.clientY, true);\n                        }}\n                        onClick={(e) => {\n                          e.preventDefault();\n                          dodge(e.clientX, e.clientY, true);\n                        }}\n                        onKeyDown={(e) => {\n                          if (e.key === \"Enter\" || e.key === \" \") {\n                            e.preventDefault();\n                            dodge(0, 0, true);\n                          }\n                        }}\n                        className=\"w-full cursor-pointer border border-line bg-card py-3.5 font-serif text-base tracking-wide text-text hover:bg-card\"\n                      >\n                        Non\n                      </motion.button>\n                    </span>\n                  </div>\n                </div>\n              </Frame>\n            </motion.div>\n          )}\n\n          {step === \"plan\" && (\n            <motion.div\n              key=\"plan\"\n              initial={{ opacity: 0, y: 18, scale: 0.985 }}\n              animate={{ opacity: 1, y: 0, scale: 1 }}\n              exit={{ opacity: 0, y: -12, scale: 0.985 }}\n              transition={{ duration: reduce ? 0 : 0.35, ease: \"easeOut\" }}\n            >\n              <Frame>\n                <div className=\"flex flex-col items-center text-center\">\n                  <p className={labelCls}>Parfait</p>\n                  <h2 className=\"mt-5 font-display text-3xl italic text-accent sm:text-4xl\">\n                    {invitation.planTitle}\n                  </h2>\n                  <p className=\"mt-4 font-serif text-lg text-text sm:text-xl\">\n                    {invitation.planSubtitle}\n                  </p>\n                  <p className=\"mt-2 font-serif text-sm text-text-muted sm:text-base\">\n                    {invitation.planDetail}\n                  </p>\n                  <p className=\"mt-6 max-w-[430px] text-[10px] uppercase leading-[1.9] tracking-[0.22em] text-text-muted sm:text-[11px]\">\n                    {invitation.dateLine}\n                  </p>\n\n                  <div className=\"mt-7 flex flex-wrap justify-center gap-3\">\n                    {invitation.slots.map((s) => (\n                      <motion.button\n                        key={s}\n                        type=\"button\"\n                        whileTap={{ scale: 0.97 }}\n                        transition={{ duration: reduce ? 0 : 0.2 }}\n                        onClick={() => setSlot(s)}\n                        className={`min-w-[86px] border px-4 py-2.5 font-serif text-sm transition-colors duration-200 ${\n                          slot === s\n                            ? \"border-accent bg-accent text-card\"\n                            : \"border-line bg-transparent text-text hover:bg-card\"\n                        }`}\n                      >\n                        {s}\n                      </motion.button>\n                    ))}\n                  </div>\n\n                  <label\n                    htmlFor=\"note\"\n                    className=\"mt-9 block text-[10px] uppercase tracking-[0.22em] text-text-muted sm:text-[11px]\"\n                  >\n                    {invitation.noteLabel}\n                  </label>\n                  <textarea\n                    id=\"note\"\n                    rows={2}\n                    value={note}\n                    onChange={(e) => setNote(e.target.value)}\n                    placeholder=\"...\"\n                    className=\"mt-3 w-full max-w-[430px] resize-none border-b border-line bg-transparent pb-2 text-center font-serif text-base text-text placeholder:text-text-muted/70 focus:border-accent/60 focus:outline-none\"\n                  />\n\n                  <motion.button\n                    type=\"button\"\n                    disabled={!slot}\n                    whileTap={slot ? { scale: 0.985 } : undefined}\n                    transition={{ duration: reduce ? 0 : 0.2 }}\n                    onClick={() => slot && setStep(\"done\")}\n                    className={`mt-8 w-full py-4 font-serif text-sm uppercase tracking-[0.3em] text-card transition-colors duration-200 ${\n                      slot\n                        ? \"bg-accent hover:bg-accent-hover\"\n                        : \"cursor-not-allowed bg-rose opacity-90\"\n                    }`}\n                  >\n                    {invitation.confirm}\n                  </motion.button>\n                </div>\n              </Frame>\n            </motion.div>\n          )}\n\n          {step === \"done\" && (\n            <motion.div\n              key=\"done\"\n              initial={{ opacity: 0, y: 18, scale: 0.985 }}\n              animate={{ opacity: 1, y: 0, scale: 1 }}\n              transition={{ duration: reduce ? 0 : 0.6, ease: \"easeOut\" }}\n              className=\"flex flex-col items-center\"\n            >\n              <Frame>\n                <div className=\"flex flex-col items-center text-center\">\n                  <motion.div\n                    initial={{ scale: 0.3, opacity: 0, y: -8 }}\n                    animate={{ scale: 1, opacity: 1, y: 0 }}\n                    transition={{\n                      duration: reduce ? 0 : 0.6,\n                      ease: [0.22, 1, 0.36, 1],\n                    }}\n                    className=\"mb-7\"\n                  >\n                    <Seal size={58} />\n                  </motion.div>\n                  <p className={labelCls}>{invitation.doneLabel}</p>\n                  <h2 className=\"mt-5 max-w-[440px] font-display text-[1.7rem] italic leading-[1.25] text-accent sm:text-4xl\">\n                    {invitation.datePrefix} {chosenTime}\n                  </h2>\n                  <p className=\"mt-5 font-serif text-sm leading-relaxed text-text sm:text-base\">\n                    {invitation.doneLine}\n                  </p>\n                  <p className=\"mt-7 max-w-[430px] font-serif text-sm italic leading-relaxed text-text/85 sm:text-base\">\n                    {invitation.quote}\n                  </p>\n                  {note.trim() && (\n                    <p className=\"mt-6 max-w-[430px] font-serif text-sm italic text-text-muted\">\n                      \u00ab {note.trim()} \u00bb\n                    </p>\n                  )}\n                  <p className=\"mt-7 font-serif text-base italic text-text\">\n                    {invitation.closing}\n                  </p>\n                </div>\n              </Frame>\n\n              <motion.button\n                type=\"button\"\n                whileTap={{ scale: 0.97 }}\n                transition={{ duration: reduce ? 0 : 0.2 }}\n                onClick={() => downloadIcs(chosenTime)}\n                className=\"mt-6 inline-flex items-center gap-3 border border-line bg-card px-7 py-3.5 font-serif text-sm text-accent shadow-[0_4px_14px_rgba(84,62,46,0.08)] transition-colors hover:bg-[#f4ebdd]\"\n              >\n                <CalendarIcon />\n                {invitation.calendar}\n              </motion.button>\n\n              <a\n                href=\"https://disoui.co\"\n                target=\"_blank\"\n                rel=\"noreferrer\"\n                className=\"mt-7 text-[10px] uppercase tracking-[0.3em] text-text-muted transition-colors hover:text-accent\"\n              >\n                {invitation.footer}\n              </a>\n            </motion.div>\n          )}\n        </AnimatePresence>\n      </div>\n    </main>\n  );\n}\n\nfunction Envelope({\n  open,\n  reduce,\n  onOpen,\n}: {\n  open: boolean;\n  reduce: boolean;\n  onOpen: () => void;\n}) {\n  return (\n    <div className=\"flex flex-col items-center\">\n      <button\n        type=\"button\"\n        onClick={onOpen}\n        disabled={open}\n        aria-label=\"Ouvrir la lettre\"\n        className=\"group relative block w-[320px] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:w-[380px]\"\n      >\n        <div\n          className=\"relative aspect-[380/250] w-full\"\n          style={{ perspective: \"1200px\" }}\n        >\n          {/* corps de l'enveloppe */}\n          <div className=\"absolute inset-0 border border-[#E2D2BC] bg-gradient-to-br from-[#F8F0E3] via-[#F3E8D8] to-[#EDE0CE] shadow-[0_24px_48px_rgba(84,62,46,0.16)]\" />\n          {/* plis */}\n          <div\n            className=\"absolute inset-0\"\n            style={{\n              clipPath: \"polygon(0 100%, 50% 46%, 100% 100%)\",\n              background:\n                \"linear-gradient(180deg, rgba(255,255,255,0.35), rgba(226,210,188,0.28))\",\n            }}\n          />\n          <div\n            className=\"absolute inset-0\"\n            style={{\n              clipPath: \"polygon(0 0, 50% 46%, 0 100%)\",\n              background: \"rgba(190,168,140,0.10)\",\n            }}\n          />\n          <div\n            className=\"absolute inset-0\"\n            style={{\n              clipPath: \"polygon(100% 0, 50% 46%, 100% 100%)\",\n              background: \"rgba(190,168,140,0.10)\",\n            }}\n          />\n\n          {/* lettre qui sort */}\n          <motion.div\n            className=\"absolute inset-x-[8%] top-[12%] bottom-[10%] flex flex-col items-center bg-card pt-4 shadow-[0_6px_18px_rgba(84,62,46,0.18)]\"\n            initial={false}\n            animate={{ y: open ? \"-40%\" : \"8%\", opacity: open ? 1 : 0 }}\n            transition={{\n              duration: reduce ? 0 : 0.5,\n              delay: open ? 0.25 : 0,\n              ease: \"easeOut\",\n            }}\n          >\n            <span className=\"text-[8px] uppercase tracking-[0.35em] text-text-muted\">\n              Pour toi, {invitation.recipient}\n            </span>\n          </motion.div>\n\n          {/* rabat */}\n          <motion.div\n            className=\"absolute inset-x-0 top-0 h-[58%] origin-top\"\n            style={{\n              clipPath: \"polygon(0 0, 100% 0, 50% 100%)\",\n              background:\n                \"linear-gradient(180deg, #FAF3E7 0%, #F4E9DA 70%, #EFE2D0 100%)\",\n              backfaceVisibility: \"hidden\",\n            }}\n            initial={false}\n            animate={{ rotateX: open ? -180 : 0, opacity: open ? 0 : 1 }}\n            transition={{ duration: reduce ? 0 : 0.55, ease: [0.4, 0, 0.2, 1] }}\n          />\n\n          {/* cachet de cire */}\n          <div className=\"absolute left-1/2 top-[47%] -translate-x-1/2 -translate-y-1/2\">\n            <motion.div\n              initial={false}\n              animate={{\n                scale: open ? 0.3 : 1,\n                opacity: open ? 0 : 1,\n                y: open ? 26 : 0,\n              }}\n              transition={{ duration: reduce ? 0 : 0.35, ease: \"easeIn\" }}\n            >\n              <Seal size={58} />\n            </motion.div>\n          </div>\n        </div>\n      </button>\n\n      <motion.div\n        className=\"mt-10 flex flex-col items-center gap-3\"\n        initial={false}\n        animate={{ opacity: open ? 0 : 1 }}\n        transition={{ duration: reduce ? 0 : 0.3 }}\n      >\n        <motion.span\n          aria-hidden=\"true\"\n          className=\"text-base text-text-muted\"\n          animate={reduce ? undefined : { y: [0, -5, 0] }}\n          transition={{ repeat: Infinity, duration: 1.8, ease: \"easeInOut\" }}\n        >\n          \u2191\n        </motion.span>\n        <span className=\"text-[11px] uppercase tracking-[0.32em] text-text-muted\">\n          {ENVELOPE_TITLE}\n        </span>\n      </motion.div>\n    </div>\n  );\n}\n\nfunction Frame({\n  children,\n  frameRef,\n  onPointerMove,\n}: {\n  children: ReactNode;\n  frameRef?: Ref<HTMLDivElement>;\n  onPointerMove?: PointerEventHandler<HTMLDivElement>;\n}) {\n  return (\n    <div\n      ref={frameRef}\n      onPointerMove={onPointerMove}\n      className=\"relative w-full border border-line bg-card p-[8px] shadow-[0_20px_60px_rgba(84,62,46,0.12)]\"\n    >\n      <div className=\"border border-line/60 px-6 py-11 sm:px-12 sm:py-14\">\n        {children}\n      </div>\n    </div>\n  );\n}\n\nfunction Seal({ size = 58 }: { size?: number }) {\n  return (\n    <span\n      aria-hidden=\"true\"\n      className=\"inline-flex items-center justify-center rounded-full\"\n      style={{\n        width: size,\n        height: size,\n        background:\n          \"radial-gradient(circle at 34% 30%, #a03a4b 0%, #7a2334 45%, #5c1423 100%)\",\n        boxShadow:\n          \"0 6px 14px rgba(80,20,35,0.35), inset 0 2px 3px rgba(255,255,255,0.18), inset 0 -3px 6px rgba(40,5,15,0.45)\",\n      }}\n    >\n      <svg\n        viewBox=\"0 0 24 24\"\n        width={size * 0.36}\n        height={size * 0.36}\n        fill=\"#FBF6EC\"\n      >\n        <path d=\"M12 21s-7.2-4.35-9.6-8.55C.65 9.05 2.3 5.5 5.7 5.5c2 0 3.3 1.05 4.3 2.55 1-1.5 2.3-2.55 4.3-2.55 3.4 0 5.05 3.55 3.3 6.95C19.2 16.65 12 21 12 21z\" />\n      </svg>\n    </span>\n  );\n}\n\nfunction CalendarIcon() {\n  return (\n    <svg\n      aria-hidden=\"true\"\n      width=\"18\"\n      height=\"18\"\n      viewBox=\"0 0 24 24\"\n      fill=\"none\"\n      stroke=\"currentColor\"\n      strokeWidth=\"1.5\"\n      strokeLinecap=\"round\"\n      strokeLinejoin=\"round\"\n    >\n      <rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"1.5\" />\n      <path d=\"M3 10h18M8 3v4M16 3v4\" />\n    </svg>\n  );\n}\n\nfunction downloadIcs(time: string) {\n  const [h, m] = time.split(\":\").map(Number);\n  const endHour = (h + 2) % 24;\n  const pad = (n: number) => String(n).padStart(2, \"0\");\n  const dtStart = `20261209T${pad(h)}${pad(m)}00`;\n  const dtEnd = `20261209T${pad(endHour)}${pad(m)}00`;\n  const esc = (s: string) => s.replace(/,/g, \"\\\\,\").replace(/;/g, \"\\\\;\");\n\n  const ics = [\n    \"BEGIN:VCALENDAR\",\n    \"VERSION:2.0\",\n    \"PRODID:-//Invitation//FR\",\n    \"BEGIN:VEVENT\",\n    \"UID:invitation-20261209@dis-oui\",\n    `DTSTART:${dtStart}`,\n    `DTEND:${dtEnd}`,\n    `SUMMARY:${esc(invitation.planSubtitle)}`,\n    `DESCRIPTION:${esc(invitation.quote)}`,\n    `LOCATION:${esc(invitation.planDetail)}`,\n    \"END:VEVENT\",\n    \"END:VCALENDAR\",\n  ].join(\"\\r\\n\");\n\n  const blob = new Blob([ics], { type: \"text/calendar;charset=utf-8\" });\n  const url = URL.createObjectURL(blob);\n  const a = document.createElement(\"a\");\n  a.href = url;\n  a.download = \"invitation.ics\";\n  a.click();\n  URL.revokeObjectURL(url);\n}\n"
+"use client";
+
+import { useCallback, useRef, useState } from "react";
+import type { PointerEventHandler, ReactNode, Ref } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+
+type Step = "envelope" | "question" | "plan" | "done";
+
+const invitation = {
+  recipient: "Chloé",
+  title: "Ça te dit un date avec moi ?",
+  hint: "(dire non ne sert à rien, mais tu peux essayer)",
+  planTitle: "Voilà le plan",
+  planSubtitle: "Un dîner sous les lumières de Paris",
+  planDetail: "Un restaurant sur les quais, face à la tour Eiffel illuminée",
+  dateLine:
+    "Mercredi 9 décembre — je serai sûrement un peu nerveux, sois indulgente 🙈",
+  slots: ["19:30", "20:00", "20:30"],
+  noteLabel: "Un mot pour moi (facultatif)",
+  confirm: "Confirmer",
+  doneLabel: "C'est noté",
+  datePrefix: "Mercredi 9 décembre à",
+  doneLine:
+    "Un dîner sous les lumières de Paris · Un restaurant sur les quais, face à la tour Eiffel illuminée",
+  quote:
+    "« Ça fait un moment que j'ose pas te le demander. Je suis pas très doué pour ces choses-là... alors je me lance avant de changer d'avis : tu veux bien dîner avec moi ? »",
+  closing: "J'ai déjà hâte.",
+  calendar: "Ajouter à mon calendrier",
+  footer: "Créer la mienne sur Dis Oui",
+};
+
+const labelCls =
+  "text-[10px] sm:text-[11px] uppercase tracking-[0.34em] text-text-muted";
+
+const ENVELOPE_TITLE = "Touche la lettre";
+
+export default function InvitationFlow() {
+  const reduce = useReducedMotion() ?? false;
+  const [step, setStep] = useState<Step>("envelope");
+  const [opening, setOpening] = useState(false);
+  const [slot, setSlot] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+
+  // --- Bouton "Non" qui fuit le pointeur ---
+  const frameRef = useRef<HTMLDivElement>(null);
+  const nonAnchorRef = useRef<HTMLSpanElement>(null);
+  const offsetRef = useRef({ x: 0, y: 0 });
+  const [nonOffset, setNonOffset] = useState({ x: 0, y: 0 });
+  const FLEE_RADIUS = 110;
+
+  const applyOffset = (o: { x: number; y: number }) => {
+    offsetRef.current = o;
+    setNonOffset(o);
+  };
+
+  const dodge = useCallback((px: number, py: number, force = false) => {
+    const anchor = nonAnchorRef.current;
+    const frame = frameRef.current;
+    if (!anchor || !frame) return;
+
+    // L'ancre ne bouge jamais : elle donne le centre de base du bouton.
+    const a = anchor.getBoundingClientRect();
+    const f = frame.getBoundingClientRect();
+    const off = offsetRef.current;
+
+    const baseCx = a.left + a.width / 2;
+    const baseCy = a.top + a.height / 2;
+    const cx = baseCx + off.x;
+    const cy = baseCy + off.y;
+    const dx = cx - px;
+    const dy = cy - py;
+    const dist = Math.hypot(dx, dy);
+    if (!force && dist > FLEE_RADIUS) return;
+
+    let ux = dist >= 4 ? dx / dist : 0;
+    let uy = dist >= 4 ? dy / dist : 0;
+    if (dist < 4) {
+      const angle = Math.random() * Math.PI * 2;
+      ux = Math.cos(angle);
+      uy = Math.sin(angle);
+    }
+
+    const margin = 14;
+    const minX = f.left + margin + a.width / 2 - baseCx;
+    const maxX = f.right - margin - a.width / 2 - baseCx;
+    const minY = f.top + margin + a.height / 2 - baseCy;
+    const maxY = f.bottom - margin - a.height / 2 - baseCy;
+
+    const reach = FLEE_RADIUS + 45;
+    const nx = px + ux * reach - baseCx;
+    const ny = py + uy * reach - baseCy;
+
+    applyOffset({
+      x: Math.max(minX, Math.min(maxX, nx)),
+      y: Math.max(minY, Math.min(maxY, ny)),
+    });
+  }, []);
+
+  const handleFrameMove: PointerEventHandler<HTMLDivElement> = (e) => {
+    if (e.pointerType === "touch") return;
+    dodge(e.clientX, e.clientY);
+  };
+
+  const openLetter = () => {
+    if (opening) return;
+    setOpening(true);
+    window.setTimeout(() => setStep("question"), reduce ? 50 : 1000);
+  };
+
+  const accept = () => {
+    applyOffset({ x: 0, y: 0 });
+    setStep("plan");
+  };
+
+  const chosenTime = slot ?? "20:00";
+
+  return (
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden px-5 py-10 sm:py-16">
+      <div className="relative w-full max-w-[580px]">
+        <AnimatePresence mode="wait">
+          {step === "envelope" && (
+            <motion.div
+              key="envelope"
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, transition: { duration: reduce ? 0 : 0.3 } }}
+              transition={{ duration: reduce ? 0 : 0.5, ease: "easeOut" }}
+            >
+              <Envelope open={opening} reduce={reduce} onOpen={openLetter} />
+            </motion.div>
+          )}
+
+          {step === "question" && (
+            <motion.div
+              key="question"
+              initial={{ opacity: 0, y: 18, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12, scale: 0.985 }}
+              transition={{ duration: reduce ? 0 : 0.5, ease: "easeOut" }}
+            >
+              <Frame frameRef={frameRef} onPointerMove={handleFrameMove}>
+                <div className="flex flex-col items-center text-center">
+                  <p className={labelCls}>Pour toi, {invitation.recipient}</p>
+                  <h1 className="mt-6 max-w-[440px] font-display text-[2rem] italic leading-[1.2] text-accent sm:text-[2.75rem]">
+                    {invitation.title}
+                  </h1>
+                  <p className="mt-5 font-serif text-sm italic text-text-muted sm:text-base">
+                    {invitation.hint}
+                  </p>
+                  <div className="mt-10 flex items-center justify-center gap-4 sm:gap-5">
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.97 }}
+                      transition={{ duration: reduce ? 0 : 0.2 }}
+                      onClick={accept}
+                      className="w-[130px] bg-accent py-3.5 font-serif text-base tracking-wide text-card shadow-[0_6px_16px_rgba(100,29,43,0.25)] transition-colors hover:bg-accent-hover sm:w-[150px]"
+                    >
+                      Oui
+                    </motion.button>
+                    <span
+                      ref={nonAnchorRef}
+                      className="inline-block w-[130px] sm:w-[150px]"
+                    >
+                      <motion.button
+                        type="button"
+                        aria-label="Non"
+                        animate={{ x: nonOffset.x, y: nonOffset.y }}
+                        transition={{ duration: reduce ? 0 : 0.2, ease: "easeOut" }}
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          dodge(e.clientX, e.clientY, true);
+                        }}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          dodge(e.clientX, e.clientY, true);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            dodge(0, 0, true);
+                          }
+                        }}
+                        className="w-full cursor-pointer border border-line bg-card py-3.5 font-serif text-base tracking-wide text-text hover:bg-card"
+                      >
+                        Non
+                      </motion.button>
+                    </span>
+                  </div>
+                </div>
+              </Frame>
+            </motion.div>
+          )}
+
+          {step === "plan" && (
+            <motion.div
+              key="plan"
+              initial={{ opacity: 0, y: 18, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12, scale: 0.985 }}
+              transition={{ duration: reduce ? 0 : 0.35, ease: "easeOut" }}
+            >
+              <Frame>
+                <div className="flex flex-col items-center text-center">
+                  <p className={labelCls}>Parfait</p>
+                  <h2 className="mt-5 font-display text-3xl italic text-accent sm:text-4xl">
+                    {invitation.planTitle}
+                  </h2>
+                  <p className="mt-4 font-serif text-lg text-text sm:text-xl">
+                    {invitation.planSubtitle}
+                  </p>
+                  <p className="mt-2 font-serif text-sm text-text-muted sm:text-base">
+                    {invitation.planDetail}
+                  </p>
+                  <p className="mt-6 max-w-[430px] text-[10px] uppercase leading-[1.9] tracking-[0.22em] text-text-muted sm:text-[11px]">
+                    {invitation.dateLine}
+                  </p>
+
+                  <div className="mt-7 flex flex-wrap justify-center gap-3">
+                    {invitation.slots.map((s) => (
+                      <motion.button
+                        key={s}
+                        type="button"
+                        whileTap={{ scale: 0.97 }}
+                        transition={{ duration: reduce ? 0 : 0.2 }}
+                        onClick={() => setSlot(s)}
+                        className={`min-w-[86px] border px-4 py-2.5 font-serif text-sm transition-colors duration-200 ${
+                          slot === s
+                            ? "border-accent bg-accent text-card"
+                            : "border-line bg-transparent text-text hover:bg-card"
+                        }`}
+                      >
+                        {s}
+                      </motion.button>
+                    ))}
+                  </div>
+
+                  <label
+                    htmlFor="note"
+                    className="mt-9 block text-[10px] uppercase tracking-[0.22em] text-text-muted sm:text-[11px]"
+                  >
+                    {invitation.noteLabel}
+                  </label>
+                  <textarea
+                    id="note"
+                    rows={2}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="..."
+                    className="mt-3 w-full max-w-[430px] resize-none border-b border-line bg-transparent pb-2 text-center font-serif text-base text-text placeholder:text-text-muted/70 focus:border-accent/60 focus:outline-none"
+                  />
+
+                  <motion.button
+                    type="button"
+                    disabled={!slot}
+                    whileTap={slot ? { scale: 0.985 } : undefined}
+                    transition={{ duration: reduce ? 0 : 0.2 }}
+                    onClick={() => slot && setStep("done")}
+                    className={`mt-8 w-full py-4 font-serif text-sm uppercase tracking-[0.3em] text-card transition-colors duration-200 ${
+                      slot
+                        ? "bg-accent hover:bg-accent-hover"
+                        : "cursor-not-allowed bg-rose opacity-90"
+                    }`}
+                  >
+                    {invitation.confirm}
+                  </motion.button>
+                </div>
+              </Frame>
+            </motion.div>
+          )}
+
+          {step === "done" && (
+            <motion.div
+              key="done"
+              initial={{ opacity: 0, y: 18, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: reduce ? 0 : 0.6, ease: "easeOut" }}
+              className="flex flex-col items-center"
+            >
+              <Frame>
+                <div className="flex flex-col items-center text-center">
+                  <motion.div
+                    initial={{ scale: 0.3, opacity: 0, y: -8 }}
+                    animate={{ scale: 1, opacity: 1, y: 0 }}
+                    transition={{
+                      duration: reduce ? 0 : 0.6,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="mb-7"
+                  >
+                    <Seal size={58} />
+                  </motion.div>
+                  <p className={labelCls}>{invitation.doneLabel}</p>
+                  <h2 className="mt-5 max-w-[440px] font-display text-[1.7rem] italic leading-[1.25] text-accent sm:text-4xl">
+                    {invitation.datePrefix} {chosenTime}
+                  </h2>
+                  <p className="mt-5 font-serif text-sm leading-relaxed text-text sm:text-base">
+                    {invitation.doneLine}
+                  </p>
+                  <p className="mt-7 max-w-[430px] font-serif text-sm italic leading-relaxed text-text/85 sm:text-base">
+                    {invitation.quote}
+                  </p>
+                  {note.trim() && (
+                    <p className="mt-6 max-w-[430px] font-serif text-sm italic text-text-muted">
+                      « {note.trim()} »
+                    </p>
+                  )}
+                  <p className="mt-7 font-serif text-base italic text-text">
+                    {invitation.closing}
+                  </p>
+                </div>
+              </Frame>
+
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.97 }}
+                transition={{ duration: reduce ? 0 : 0.2 }}
+                onClick={() => downloadIcs(chosenTime)}
+                className="mt-6 inline-flex items-center gap-3 border border-line bg-card px-7 py-3.5 font-serif text-sm text-accent shadow-[0_4px_14px_rgba(84,62,46,0.08)] transition-colors hover:bg-[#f4ebdd]"
+              >
+                <CalendarIcon />
+                {invitation.calendar}
+              </motion.button>
+
+              <a
+                href="https://disoui.co"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-7 text-[10px] uppercase tracking-[0.3em] text-text-muted transition-colors hover:text-accent"
+              >
+                {invitation.footer}
+              </a>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </main>
+  );
+}
+
+function Envelope({
+  open,
+  reduce,
+  onOpen,
+}: {
+  open: boolean;
+  reduce: boolean;
+  onOpen: () => void;
+}) {
+  return (
+    <div className="flex flex-col items-center">
+      <button
+        type="button"
+        onClick={onOpen}
+        disabled={open}
+        aria-label="Ouvrir la lettre"
+        className="group relative block w-[320px] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-accent/40 sm:w-[380px]"
+      >
+        <div
+          className="relative aspect-[380/250] w-full"
+          style={{ perspective: "1200px" }}
+        >
+          {/* corps de l'enveloppe */}
+          <div className="absolute inset-0 border border-[#E2D2BC] bg-gradient-to-br from-[#F8F0E3] via-[#F3E8D8] to-[#EDE0CE] shadow-[0_24px_48px_rgba(84,62,46,0.16)]" />
+          {/* plis */}
+          <div
+            className="absolute inset-0"
+            style={{
+              clipPath: "polygon(0 100%, 50% 46%, 100% 100%)",
+              background:
+                "linear-gradient(180deg, rgba(255,255,255,0.35), rgba(226,210,188,0.28))",
+            }}
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              clipPath: "polygon(0 0, 50% 46%, 0 100%)",
+              background: "rgba(190,168,140,0.10)",
+            }}
+          />
+          <div
+            className="absolute inset-0"
+            style={{
+              clipPath: "polygon(100% 0, 50% 46%, 100% 100%)",
+              background: "rgba(190,168,140,0.10)",
+            }}
+          />
+
+          {/* lettre qui sort */}
+          <motion.div
+            className="absolute inset-x-[8%] top-[12%] bottom-[10%] flex flex-col items-center bg-card pt-4 shadow-[0_6px_18px_rgba(84,62,46,0.18)]"
+            initial={false}
+            animate={{ y: open ? "-40%" : "8%", opacity: open ? 1 : 0 }}
+            transition={{
+              duration: reduce ? 0 : 0.5,
+              delay: open ? 0.25 : 0,
+              ease: "easeOut",
+            }}
+          >
+            <span className="text-[8px] uppercase tracking-[0.35em] text-text-muted">
+              Pour toi, {invitation.recipient}
+            </span>
+          </motion.div>
+
+          {/* rabat */}
+          <motion.div
+            className="absolute inset-x-0 top-0 h-[58%] origin-top"
+            style={{
+              clipPath: "polygon(0 0, 100% 0, 50% 100%)",
+              background:
+                "linear-gradient(180deg, #FAF3E7 0%, #F4E9DA 70%, #EFE2D0 100%)",
+              backfaceVisibility: "hidden",
+            }}
+            initial={false}
+            animate={{ rotateX: open ? -180 : 0, opacity: open ? 0 : 1 }}
+            transition={{ duration: reduce ? 0 : 0.55, ease: [0.4, 0, 0.2, 1] }}
+          />
+
+          {/* cachet de cire */}
+          <div className="absolute left-1/2 top-[47%] -translate-x-1/2 -translate-y-1/2">
+            <motion.div
+              initial={false}
+              animate={{
+                scale: open ? 0.3 : 1,
+                opacity: open ? 0 : 1,
+                y: open ? 26 : 0,
+              }}
+              transition={{ duration: reduce ? 0 : 0.35, ease: "easeIn" }}
+            >
+              <Seal size={58} />
+            </motion.div>
+          </div>
+        </div>
+      </button>
+
+      <motion.div
+        className="mt-10 flex flex-col items-center gap-3"
+        initial={false}
+        animate={{ opacity: open ? 0 : 1 }}
+        transition={{ duration: reduce ? 0 : 0.3 }}
+      >
+        <motion.span
+          aria-hidden="true"
+          className="text-base text-text-muted"
+          animate={reduce ? undefined : { y: [0, -5, 0] }}
+          transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
+        >
+          ↑
+        </motion.span>
+        <span className="text-[11px] uppercase tracking-[0.32em] text-text-muted">
+          {ENVELOPE_TITLE}
+        </span>
+      </motion.div>
+    </div>
+  );
+}
+
+function Frame({
+  children,
+  frameRef,
+  onPointerMove,
+}: {
+  children: ReactNode;
+  frameRef?: Ref<HTMLDivElement>;
+  onPointerMove?: PointerEventHandler<HTMLDivElement>;
+}) {
+  return (
+    <div
+      ref={frameRef}
+      onPointerMove={onPointerMove}
+      className="relative w-full border border-line bg-card p-[8px] shadow-[0_20px_60px_rgba(84,62,46,0.12)]"
+    >
+      <div className="border border-line/60 px-6 py-11 sm:px-12 sm:py-14">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Seal({ size = 58 }: { size?: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex items-center justify-center rounded-full"
+      style={{
+        width: size,
+        height: size,
+        background:
+          "radial-gradient(circle at 34% 30%, #a03a4b 0%, #7a2334 45%, #5c1423 100%)",
+        boxShadow:
+          "0 6px 14px rgba(80,20,35,0.35), inset 0 2px 3px rgba(255,255,255,0.18), inset 0 -3px 6px rgba(40,5,15,0.45)",
+      }}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width={size * 0.36}
+        height={size * 0.36}
+        fill="#FBF6EC"
+      >
+        <path d="M12 21s-7.2-4.35-9.6-8.55C.65 9.05 2.3 5.5 5.7 5.5c2 0 3.3 1.05 4.3 2.55 1-1.5 2.3-2.55 4.3-2.55 3.4 0 5.05 3.55 3.3 6.95C19.2 16.65 12 21 12 21z" />
+      </svg>
+    </span>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <rect x="3" y="5" width="18" height="16" rx="1.5" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+    </svg>
+  );
+}
+
+function downloadIcs(time: string) {
+  const [h, m] = time.split(":").map(Number);
+  const endHour = (h + 2) % 24;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const dtStart = `20261209T${pad(h)}${pad(m)}00`;
+  const dtEnd = `20261209T${pad(endHour)}${pad(m)}00`;
+  const esc = (s: string) => s.replace(/,/g, "\\,").replace(/;/g, "\\;");
+
+  const ics = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Invitation//FR",
+    "BEGIN:VEVENT",
+    "UID:invitation-20261209@dis-oui",
+    `DTSTART:${dtStart}`,
+    `DTEND:${dtEnd}`,
+    `SUMMARY:${esc(invitation.planSubtitle)}`,
+    `DESCRIPTION:${esc(invitation.quote)}`,
+    `LOCATION:${esc(invitation.planDetail)}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\\r\\n");
+
+  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "invitation.ics";
+  a.click();
+  URL.revokeObjectURL(url);
+}
