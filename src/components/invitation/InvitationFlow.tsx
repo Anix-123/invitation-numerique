@@ -536,13 +536,13 @@ function downloadIcs(time: string) {
     "BEGIN:VEVENT",
     "UID:invitation-20261209@dis-oui",
     `DTSTART:${dtStart}`,
-    `DTEND:${dtEnd}`,
+    `DTSTART:${dtEnd}`,
     `SUMMARY:${esc(invitation.planSubtitle)}`,
     `DESCRIPTION:${esc(invitation.quote)}`,
     `LOCATION:${esc(invitation.planDetail)}`,
     "END:VEVENT",
     "END:VCALENDAR",
-  ].join("\\r\\n");
+  ].join("\r\n");
 
   const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
   const url = URL.createObjectURL(blob);
