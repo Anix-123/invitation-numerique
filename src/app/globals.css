@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #EDE3D3;
+  --card: #FBF6EC;
+  --accent: #6B1D2C;
+  --accent-hover: #7E2435;
+  --text: #6C5B4C;
+  --text-muted: #A79785;
+  --border: #D9CCB8;
+  --line: #C7B69F;
+  --rose: #B58B8E;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-line: var(--line);
+  --color-rose: var(--rose);
+  --font-serif: var(--font-cormorant);
+  --font-display: var(--font-playfair);
+  --font-body: var(--font-libre);
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-libre), Georgia, serif;
+  background-image:
+    radial-gradient(120% 85% at 50% 30%, #f6efe3 0%, rgba(246, 239, 227, 0) 62%),
+    radial-gradient(95% 70% at 50% 105%, #dfd2bd 0%, rgba(223, 210, 189, 0) 65%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
