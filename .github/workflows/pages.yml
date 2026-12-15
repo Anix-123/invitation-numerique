@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: "pages"
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -25,15 +25,16 @@ jobs:
         with:
           node-version: "20"
       - name: Install dependencies
-        working-directory: invitation-date
-        run: npm ci
+        run: npm install
       - name: Build
-        working-directory: invitation-date
+        env:
+          GITHUB_PAGES: "1"
         run: npm run build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./invitation-date/dist
+          path: ./out
+
   deploy:
     environment:
       name: github-pages
