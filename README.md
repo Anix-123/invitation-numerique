@@ -1,25 +1,43 @@
 # Invitation numérique
 
-Plateforme d'invitations numériques interactives.
+Plateforme web d'invitations numériques interactives (prototype visuel).
 
-## Stack
+## Technologies
 
-- Next.js 16 (App Router)
-- Tailwind CSS 4
-- Framer Motion
+- Next.js (App Router) et React
 - TypeScript
+- Tailwind CSS
+- ESLint
+
+## Structure du dépôt
+
+```
+.
+├── src/
+│   ├── app/                   pages, mise en page et styles globaux (Next.js)
+│   └── components/invitation/InvitationFlow.tsx   parcours d'invitation
+├── .github/workflows/pages.yml   déploiement
+├── next.config.ts
+├── tailwind.config.ts
+└── tsconfig.json
+```
 
 ## Développement
 
+Prérequis : Node.js 20 ou plus récent.
+
 ```bash
 npm install
-npm run dev
+npm run dev     # serveur de développement sur http://localhost:3000
+npm run build   # version de production
 ```
 
-## Build statique (GitHub Pages)
+Les scripts exacts sont dans `package.json`.
 
-```bash
-GITHUB_PAGES=1 npm run build
-```
+## Déploiement
 
-Le build génère le dossier `out/`.
+Le site est publié automatiquement par le workflow `.github/workflows/pages.yml`.
+
+## Licence
+
+MIT — voir [LICENSE](LICENSE).
