@@ -24,15 +24,15 @@ Plateforme web d'invitations numériques interactives (prototype visuel).
 
 ## Développement
 
-Prérequis : Node.js 20 ou plus récent.
+Prérequis : Node.js 20.9 ou plus récent.
 
 ```bash
 npm install
-npm run dev     # serveur de développement sur http://localhost:3000
-npm run build   # version de production
+npm run dev    # serveur de développement sur http://localhost:3000
+npm run build  # version de production
 ```
 
-Les scripts exacts sont dans `package.json`.
+Les scripts exacts sont dans `package.json` (`dev`, `build`, `start`, `lint`).
 
 ## Déploiement
 
